@@ -1,0 +1,60 @@
+name: Build BongMod PRX
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check project structure
+        run: |
+          echo "Checking the_bong_mod structure..."
+          ls -la the_bong_mod/
+          ls -la the_bong_mod/src/
+          ls -la the_bong_mod/include/
+          ls -la the_bong_mod/data/
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git make clang llvm
+
+      - name: Setup OpenOrbis / GoldHEN Plugins SDK (Optional check)
+        run: |
+          if [ -z "$OO_PS4_TOOLCHAIN" ]; then
+            echo "Warning: OO_PS4_TOOLCHAIN is not set."
+            echo "Add your OpenOrbis/GoldHEN SDK setup step here when ready."
+          fi
+
+      - name: Attempt Build (if SDK is configured)
+        run: |
+          cd the_bong_mod
+          if [ -n "$OO_PS4_TOOLCHAIN" ]; then
+            make clean || true
+            make
+          else
+            echo "Skipping PRX link step because OO_PS4_TOOLCHAIN is not configured."
+            echo "Makefile contents:"
+            cat Makefile
+          fi
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: the_bong_mod-build-output
+          path: |
+            the_bong_mod/*.prx
+            the_bong_mod/*.sprx
+            the_bong_mod/*.elf
+            the_bong_mod/build/
+          if-no-files-found: warn
